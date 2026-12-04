@@ -14,18 +14,18 @@ class ScheduleWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (appWidgetId in appWidgetIds) {
             
-            // 1. Узнаем, какой сегодня день недели на русском
+            // 1. Узнаем, какой сегодня день недели
             val today = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ru"))
             val capitalizedDay = today.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
 
-            // 2. ВАШЕ РАСПИСАНИЕ (можете менять как угодно)
+            // 2. ВАШЕ РАСПИСАНИЕ (время указано точно по вашим звонкам)
             val scheduleMap = mapOf(
-                "Понедельник" to "08:30 - 10:00  Математика\n10:15 - 11:45  Физика\n12:30 - 14:00  История",
-                "Вторник" to "08:30 - 10:00  Информатика\n10:15 - 11:45  Русский язык",
-                "Среда" to "08:30 - 10:00  Химия\n10:15 - 11:45  Биология",
-                "Четверг" to "08:30 - 10:00  Английский\n10:15 - 11:45  Литература",
-                "Пятница" to "08:30 - 10:00  Физкультура\n10:15 - 11:45  География",
-                "Суббота" to "Выходной! Отдыхаем 🎉",
+                "Понедельник" to "1. 08:30-10:00 Математика\n2. 10:20-11:50 Математика\n3. 12:20-13:50 ОБЗР",
+                "Вторник" to "1. 08:30-10:00 География\n2. 10:20-11:50 География\n3. 12:20-13:50 Хим.-2 физ-1",
+                "Среда" to "1. 08:30-10:00 Химия\n2. 10:20-11:50 Рус. яз\n3. 12:20-13:50 Литература",
+                "Четверг" to "1. 08:30-09:30 Литература\n2. 09:50-10:50 Информатика", // Тут по часу, как вы и сказали
+                "Пятница" to "1. 08:30-10:00 Ин. яз\n2. 10:20-11:50 ОПД\n3. 12:20-13:50 История",
+                "Суббота" to "1. 08:30-09:30 Физика\n2. 09:45-10:45 Ин. яз", // Тут тоже по часу
                 "Воскресенье" to "Выходной! Отдыхаем 🎉"
             )
 
@@ -37,7 +37,7 @@ class ScheduleWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             views.setTextViewText(R.id.widget_text, finalText)
 
-            // 5. Делаем так, чтобы при нажатии виджет обновлялся вручную
+            // 5. Обновление при нажатии на виджет
             val intent = Intent(context, ScheduleWidget::class.java)
             intent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
             intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds)
