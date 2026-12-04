@@ -15,7 +15,7 @@
 </activity>
 
         <receiver
-            android:name=".ScheduleReceiver"
+            android:name=".ScheduleWidget"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
