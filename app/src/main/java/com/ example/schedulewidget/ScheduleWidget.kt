@@ -1,8 +1,10 @@
 package com.example.schedulewidget
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.Intent
 import android.widget.RemoteViews
 
 class ScheduleWidget : AppWidgetProvider() {
@@ -16,6 +18,18 @@ class ScheduleWidget : AppWidgetProvider() {
                        "11:30  История"
 
             views.setTextViewText(R.id.widget_text, text)
+
+            // Добавляем команду: "если по виджету тапнут — обнови текст"
+            val intent = Intent(context, ScheduleWidget::class.java)
+            intent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds)
+            
+            val pendingIntent = PendingIntent.getBroadcast(
+                context, 0, intent, 
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_text, pendingIntent)
+
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }
