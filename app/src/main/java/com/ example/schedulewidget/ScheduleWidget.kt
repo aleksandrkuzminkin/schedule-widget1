@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -19,10 +20,12 @@ class ScheduleWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (appWidgetId in appWidgetIds) {
             
-            val today = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ru"))
+            val nowDate = LocalDate.now()
+            val dayOfWeek = nowDate.dayOfWeek
+            val today = dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ru"))
             val capitalizedDay = today.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
 
-            // ВАШЕ РАСПИСАНИЕ ИЗ НОВОГО ФОТО (Пн, Вт, Ср, Чт, Пт, Сб)
+            // --- 1. РАСПИСАНИЕ ПАР ---
             val scheduleMap = mapOf(
                 "Понедельник" to listOf(
                     Lesson(3, "12:20", "13:50", "Математика"),
@@ -31,13 +34,14 @@ class ScheduleWidget : AppWidgetProvider() {
                 "Вторник" to listOf(
                     Lesson(2, "10:20", "11:50", "География"),
                     Lesson(3, "12:20", "13:50", "Физ-ра"),
-                    Lesson(4, "16:00", "17:30", "Хим.-2 физ-1")
+                    Lesson(4, "14:10", "15:40", "Хим.-2 физ-1"),
+                    Lesson(5, "16:00", "17:30", "Хим.-2 физ-1")
                 ),
                 "Среда" to listOf(
                     Lesson(1, "08:30", "10:00", "Химия"),
                     Lesson(2, "10:20", "11:50", "Рус яз"),
                     Lesson(3, "12:20", "13:50", "Математика"),
-                    Lesson(4, "14:10", "15:40", "Литерат")
+                    Lesson(4, "14:10", "15:40", "Литература")
                 ),
                 "Четверг" to listOf(
                     Lesson(1, "08:30", "09:30", "Общество"),
@@ -61,7 +65,7 @@ class ScheduleWidget : AppWidgetProvider() {
 
             val todayLessons = scheduleMap[capitalizedDay] ?: emptyList()
             
-            // Формируем текст
+            // Формируем текст пар
             val textBuilder = StringBuilder("$capitalizedDay\n\n")
             var timeLeftMessage = ""
 
@@ -74,8 +78,6 @@ class ScheduleWidget : AppWidgetProvider() {
 
                 for (lesson in todayLessons) {
                     textBuilder.append("${lesson.num}. ${lesson.start}-${lesson.end} ${lesson.name}\n")
-
-                    // Проверяем, идет ли эта пара прямо сейчас
                     val startTime = LocalTime.parse(lesson.start, formatter)
                     val endTime = LocalTime.parse(lesson.end, formatter)
 
@@ -86,7 +88,6 @@ class ScheduleWidget : AppWidgetProvider() {
                     }
                 }
 
-                // Если пара не идет, проверяем, сколько осталось до следующей
                 if (!isLessonNow) {
                     for (lesson in todayLessons) {
                         val startTime = LocalTime.parse(lesson.start, formatter)
@@ -105,9 +106,41 @@ class ScheduleWidget : AppWidgetProvider() {
                 textBuilder.toString()
             }
 
-            // Отрисовка
+            // --- 2. РАСПИСАНИЕ АВТОБУСА ---
+            // Будни (Пн-Пт)
+            val busWeekdays = listOf(
+                "07:20", "07:45", "08:35", "09:00", "09:50", "10:15", "11:05", "11:30", 
+                "12:20", "12:45", "13:35", "14:00", "14:50", "15:15", "16:05", "16:30", "17:20", "17:45"
+            )
+            // Выходные (Сб-Вс) - самая правая колонка
+            val busWeekends = listOf(
+                "06:55", "08:10", "09:25", "10:40", "11:55", "13:10", "14:25", "15:40", "16:55", "18:10"
+            )
+
+            val currentBuses = if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
+                busWeekends
+            } else {
+                busWeekdays
+            }
+
+            val nowTime = LocalTime.now()
+            val formatter = DateTimeFormatter.ofPattern("HH:mm")
+            var nextBusMinutes = "--"
+
+            // Ищем ближайший автобус
+            for (busTimeStr in currentBuses) {
+                val busTime = LocalTime.parse(busTimeStr, formatter)
+                if (busTime.isAfter(nowTime)) {
+                    val diff = Duration.between(nowTime, busTime).toMinutes()
+                    nextBusMinutes = diff.toString()
+                    break
+                }
+            }
+
+            // --- 3. ОТРИСОВКА ВИДЖЕТА ---
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             views.setTextViewText(R.id.widget_text, finalText)
+            views.setTextViewText(R.id.widget_bus_time, nextBusMinutes)
 
             // Обновление по нажатию
             val intent = Intent(context, ScheduleWidget::class.java)
